@@ -12,6 +12,7 @@ pipeline {
 
         stage('Checkout') {
             steps {
+                echo 'Checking out Java project from GitHub...'
                 git branch: 'main',
                     credentialsId: 'github-private-repo',
                     url: 'https://github.com/pradeepcloudlab/Devops-java-demo.git'
@@ -20,6 +21,7 @@ pipeline {
 
         stage('Check Java Version') {
             steps {
+                echo 'Checking Java and Maven versions...'
                 sh '''
                     echo "JAVA_HOME=$JAVA_HOME"
                     java -version
@@ -40,9 +42,11 @@ pipeline {
             steps {
                 echo 'Running JUnit tests using Maven...'
                 sh '''
+                    mvn test
+
                     echo "Checking test reports..."
-                    ls -l target/surefire-reports/ || true
-                    cat target/surefire-reports/*.txt || true
+                    ls -l target/surefire-reports/
+                    cat target/surefire-reports/*.txt
                 '''
             }
         }
@@ -71,6 +75,7 @@ pipeline {
                 ]) {
                     sh '''
                         set +x
+
                         echo "$DOCKER_PASS" | docker login \
                             -u "$DOCKER_USER" \
                             --password-stdin
@@ -86,6 +91,14 @@ pipeline {
     post {
         always {
             sh 'docker logout || true'
+        }
+
+        success {
+            echo 'SUCCESS: Build, tests, Docker build and Docker Hub push completed!'
+        }
+
+        failure {
+            echo 'FAILURE: Please check the Jenkins console output.'
         }
     }
 }
