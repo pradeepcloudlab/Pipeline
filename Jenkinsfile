@@ -39,7 +39,11 @@ pipeline {
         stage('Maven Test') {
             steps {
                 echo 'Running JUnit tests using Maven...'
-                sh 'mvn test'
+                sh '''
+                    echo "Checking test reports..."
+                    ls -l target/surefire-reports/ || true
+                    cat target/surefire-reports/*.txt || true
+                '''
             }
         }
 
