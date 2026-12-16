@@ -5,6 +5,7 @@ pipeline {
     environment {
         JAVA_HOME = '/usr/lib/jvm/java-21-openjdk-amd64'
         PATH = "${JAVA_HOME}/bin:${env.PATH}"
+        DOCKER_IMAGE = 'pradeepydv90/devops-java-demo'
     }
 
     stages {
@@ -21,15 +22,8 @@ pipeline {
             steps {
                 sh '''
                     echo "JAVA_HOME=$JAVA_HOME"
-                    echo "PATH=$PATH"
-
-                    echo "Java version:"
                     java -version
-
-                    echo "Java compiler:"
                     javac -version
-
-                    echo "Maven Java version:"
                     mvn -version
                 '''
             }
@@ -47,6 +41,47 @@ pipeline {
                 echo 'Running JUnit tests using Maven...'
                 sh 'mvn test'
             }
+        }
+
+        stage('Docker Build') {
+            steps {
+                echo 'Building Docker image...'
+                sh '''
+                    docker build \
+                        -t "$DOCKER_IMAGE:$BUILD_NUMBER" \
+                        -t "$DOCKER_IMAGE:latest" .
+                '''
+            }
+        }
+
+        stage('Docker Push') {
+            steps {
+                echo 'Pushing Docker image to Docker Hub...'
+
+                withCredentials([
+                    usernamePassword(
+                        credentialsId: 'dockerhub-creds',
+                        usernameVariable: 'DOCKER_USER',
+                        passwordVariable: 'DOCKER_PASS'
+                    )
+                ]) {
+                    sh '''
+                        set +x
+                        echo "$DOCKER_PASS" | docker login \
+                            -u "$DOCKER_USER" \
+                            --password-stdin
+
+                        docker push "$DOCKER_IMAGE:$BUILD_NUMBER"
+                        docker push "$DOCKER_IMAGE:latest"
+                    '''
+                }
+            }
+        }
+    }
+
+    post {
+        always {
+            sh 'docker logout || true'
         }
     }
 }
