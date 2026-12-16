@@ -11,9 +11,17 @@ pipeline {
             }
         }
 
-        stage('Build') {
+        stage('Maven Build') {
             steps {
-                echo 'Building application...'
+                echo 'Building Java application using Maven...'
+                sh 'mvn clean package -DskipTests'
+            }
+        }
+
+        stage('Maven Test') {
+            steps {
+                echo 'Running JUnit tests using Maven...'
+                sh 'mvn test'
             }
         }
     }
