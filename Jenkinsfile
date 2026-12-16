@@ -13,39 +13,36 @@ pipeline {
         stage('Checkout') {
             steps {
                 echo 'Checking out Java project from GitHub...'
+
                 git branch: 'main',
                     credentialsId: 'github-private-repo',
                     url: 'https://github.com/pradeepcloudlab/Devops-java-demo.git'
             }
         }
 
-        stage('Check Java Version') {
+        stage('Check Environment') {
             steps {
-                echo 'Checking Java and Maven versions...'
                 sh '''
                     echo "JAVA_HOME=$JAVA_HOME"
                     java -version
                     javac -version
                     mvn -version
+                    docker --version
                 '''
             }
         }
 
-        stage('Maven Build') {
+        stage('Maven Build and Test') {
             steps {
-                echo 'Building Java application using Maven...'
-                sh 'mvn clean package -DskipTests'
-            }
-        }
+                echo 'Building application and running JUnit tests...'
 
-        stage('Maven Test') {
-            steps {
-                echo 'Running JUnit tests using Maven...'
                 sh '''
-                    mvn test
+                    mvn -B clean verify
 
-                    echo "Checking test reports..."
-                    ls -l target/surefire-reports/
+                    echo "JUnit Test Reports:"
+                    find target/surefire-reports -type f -maxdepth 1
+
+                    echo "Test Results:"
                     cat target/surefire-reports/*.txt
                 '''
             }
@@ -54,6 +51,7 @@ pipeline {
         stage('Docker Build') {
             steps {
                 echo 'Building Docker image...'
+
                 sh '''
                     docker build \
                         -t "$DOCKER_IMAGE:$BUILD_NUMBER" \
@@ -94,11 +92,11 @@ pipeline {
         }
 
         success {
-            echo 'SUCCESS: Build, tests, Docker build and Docker Hub push completed!'
+            echo 'SUCCESS: Build, tests and Docker Hub push completed!'
         }
 
         failure {
-            echo 'FAILURE: Please check the Jenkins console output.'
+            echo 'FAILURE: Check Jenkins console output.'
         }
     }
 }
