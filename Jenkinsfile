@@ -2,6 +2,11 @@
 pipeline {
     agent any
 
+    environment {
+        JAVA_HOME = '/usr/lib/jvm/java-21-openjdk-amd64'
+        PATH = "${JAVA_HOME}/bin:${env.PATH}"
+    }
+
     stages {
 
         stage('Checkout') {
@@ -18,12 +23,10 @@ pipeline {
                     echo "JAVA_HOME=$JAVA_HOME"
                     echo "PATH=$PATH"
 
-                    echo "Java executable:"
-                    which java
+                    echo "Java version:"
                     java -version
 
                     echo "Java compiler:"
-                    which javac
                     javac -version
 
                     echo "Maven Java version:"
